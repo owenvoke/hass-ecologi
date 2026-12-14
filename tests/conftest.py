@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_USERNAME
@@ -18,9 +18,9 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 @pytest.fixture
-def mock_ecologi() -> Generator[MagicMock]:
+def mock_ecologi() -> Generator[AsyncMock]:
     """Patch the Ecologi client."""
-    client = MagicMock()
+    client = AsyncMock()
     client.impact.return_value = {
         "trees": 120,
         "carbonOffset": 4.25,

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock
 
-import requests
+from ecologi import EcologiException
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 
 async def test_sensors(
-    hass: HomeAssistant, mock_ecologi: MagicMock, config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_ecologi: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
@@ -46,7 +46,7 @@ async def test_sensors(
 
 
 async def test_pending_sensors(
-    hass: HomeAssistant, mock_ecologi: MagicMock, config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_ecologi: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     registry = er.async_get(hass)
     registry.async_get_or_create(
@@ -66,7 +66,7 @@ async def test_pending_sensors(
 
 
 async def test_older_api_response(
-    hass: HomeAssistant, mock_ecologi: MagicMock, config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_ecologi: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     """Fields the API didn't always return are unknown rather than errors."""
     mock_ecologi.impact.return_value = {"trees": 120, "carbonOffset": 4.25}
@@ -79,9 +79,9 @@ async def test_older_api_response(
 
 
 async def test_setup_retries_on_network_error(
-    hass: HomeAssistant, mock_ecologi: MagicMock, config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_ecologi: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
-    mock_ecologi.impact.side_effect = requests.ConnectionError()
+    mock_ecologi.impact.side_effect = EcologiException()
     config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(config_entry.entry_id)
     assert config_entry.state is ConfigEntryState.SETUP_RETRY

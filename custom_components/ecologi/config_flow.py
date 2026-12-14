@@ -6,7 +6,6 @@ import logging
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
-import requests
 import voluptuous as vol
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -16,6 +15,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ecologi import Ecologi, EcologiException, NotFoundException
 
@@ -47,11 +47,12 @@ class EcologiConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(f"ecologi_{username}")
             self._abort_if_unique_id_configured()
 
+            ecologi = Ecologi(session=async_get_clientsession(self.hass))
             try:
-                await self.hass.async_add_executor_job(Ecologi().impact, username)
+                await ecologi.impact(username)
             except NotFoundException:
                 errors[CONF_USERNAME] = "invalid_username"
-            except EcologiException, requests.RequestException:
+            except EcologiException:
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected error fetching the Ecologi impact")

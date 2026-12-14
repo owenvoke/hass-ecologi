@@ -6,10 +6,10 @@ import asyncio
 import logging
 from datetime import timedelta
 
-import requests
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from ecologi import Ecologi, EcologiException, Impact
@@ -41,17 +41,15 @@ class EcologiUpdateCoordinator(DataUpdateCoordinator[Impact]):
                 )
             ),
         )
-        self._ecologi = Ecologi()
+        self._ecologi = Ecologi(session=async_get_clientsession(hass))
         self.username: str = config_entry.data[CONF_USERNAME]
 
     async def _async_update_data(self) -> Impact:
         """Fetch the latest impact."""
         try:
             async with asyncio.timeout(REQUEST_TIMEOUT):
-                return await self.hass.async_add_executor_job(
-                    self._ecologi.impact, self.username
-                )
-        except (EcologiException, requests.RequestException, TimeoutError) as err:
+                return await self._ecologi.impact(self.username)
+        except (EcologiException, TimeoutError) as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="update_failed",

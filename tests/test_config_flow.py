@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
-import requests
-from ecologi import NotFoundException
+from ecologi import EcologiException, NotFoundException
 from homeassistant import config_entries
 from homeassistant.const import CONF_SCAN_INTERVAL, CONF_USERNAME
 from homeassistant.core import HomeAssistant
@@ -16,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.ecologi.const import DOMAIN
 
 
-async def test_user_flow(hass: HomeAssistant, mock_ecologi: MagicMock) -> None:
+async def test_user_flow(hass: HomeAssistant, mock_ecologi: AsyncMock) -> None:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -31,13 +30,13 @@ async def test_user_flow(hass: HomeAssistant, mock_ecologi: MagicMock) -> None:
     ("side_effect", "errors"),
     [
         (NotFoundException(), {CONF_USERNAME: "invalid_username"}),
-        (requests.ConnectionError(), {"base": "cannot_connect"}),
+        (EcologiException(), {"base": "cannot_connect"}),
         (ValueError(), {"base": "unknown"}),
     ],
 )
 async def test_user_flow_errors(
     hass: HomeAssistant,
-    mock_ecologi: MagicMock,
+    mock_ecologi: AsyncMock,
     side_effect: Exception,
     errors: dict[str, str],
 ) -> None:
@@ -53,7 +52,7 @@ async def test_user_flow_errors(
 
 
 async def test_options_flow_reloads(
-    hass: HomeAssistant, mock_ecologi: MagicMock, config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_ecologi: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
